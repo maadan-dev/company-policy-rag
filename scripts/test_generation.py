@@ -16,12 +16,11 @@ from app.generation import generate_policy_answer
 
 QUESTIONS = [
     "How many days of annual leave do I get after my probation ends?",
-    "What percentage of my salary does the company contribute to my pension?",
+    "The company paid NGN 300,000 for my certification. If I resign 8 months after finishing it, what do I owe, and what happens to my unused annual leave?",
 ]
 
 
 def main():
-    # Load environment variables
     load_dotenv()
 
     api_key = os.getenv("GROQ_API_KEY")
@@ -29,15 +28,12 @@ def main():
     if not api_key:
         raise RuntimeError("GROQ_API_KEY is missing from .env")
 
-    # Initialize Groq client once
     client = Groq(api_key=api_key)
 
-    # Initialize embedding model once
     model = __import__("fastembed").TextEmbedding(
         model_name="BAAI/bge-small-en-v1.5"
     )
 
-    # Load and embed policy documents once
     records = load_policy_sections("policies")
     enriched_records = embed_policy_sections(records, model)
 

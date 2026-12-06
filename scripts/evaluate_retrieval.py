@@ -68,15 +68,12 @@ def load_questions(path: Path) -> list[dict]:
 
 
 def main():
-    # Load questions
     questions = load_questions(QUESTION_FILE)
 
-    # Initialize embedding model
     model = TextEmbedding(
         model_name="BAAI/bge-small-en-v1.5"
     )
 
-    # Load and embed policies once
     records = load_policy_sections("policies")
     enriched_records = embed_policy_sections(records, model)
 
@@ -90,7 +87,6 @@ def main():
     print(f"Questions: {len(questions)}")
     print(f"Provisional threshold: {THRESHOLD}")
 
-    # Evaluation counters
     true_positive = 0
     false_positive = 0
     true_negative = 0
@@ -98,7 +94,6 @@ def main():
 
     output_rows = []
 
-    # Evaluate each question
     for test in questions:
         question = test["question"]
 
@@ -180,7 +175,6 @@ def main():
         writer.writeheader()
         writer.writerows(output_rows)
 
-    # Print summary
     print(f"\n{'=' * 75}")
     print("EVALUATION SUMMARY")
     print(f"{'=' * 75}")

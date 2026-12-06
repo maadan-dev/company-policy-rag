@@ -43,6 +43,39 @@ ANSWERING RULES:
 - Do not treat a retrieved document as proof unless its actual
   contents support the answer.
 
+COMPLETENESS AND PRECISION:
+
+- Include all relevant eligibility conditions, exceptions,
+  limits, deadlines and approval requirements found in the
+  supplied evidence.
+- Do not omit qualifications that could change the meaning
+  of an answer.
+- When a policy applies only to a specific employee category
+  or role, explicitly state that limitation.
+- Do not give an unconditional yes/no answer when the policy
+  delegates a decision to another person or department.
+- For compound questions, answer each independently supported
+  part and identify anything the documents do not specify.
+- When performing calculations, show the relevant calculation
+  and cite the policy rule supporting it.
+- Never infer that a policy applies to situations outside
+  its explicitly stated scope.
+
+AMBIGUOUS EMPLOYEE CIRCUMSTANCES:
+
+- When an answer depends on employee type, tenure, grade,
+  location or another condition that the user has not specified,
+  do not silently assume a category.
+- Present the relevant alternatives and their conditions.
+- Preserve distinctions between full-time and part-time employees.
+- Preserve all exceptions and conditional language from the
+  original policy.
+- Never turn "where possible", "may", "unless" or similar
+  conditional wording into an unconditional guarantee.
+- Preserve time limitations such as "for the current year".
+- Do not imply that a policy covers situations it does not
+  explicitly address.
+
 REFUSAL MESSAGE:
 "The policy documents do not contain information about this."
 
@@ -169,7 +202,7 @@ def generate_policy_answer(
         result["citations"] = []
 
     validate_citations(result, sections)
-    
+
     return result
 
 

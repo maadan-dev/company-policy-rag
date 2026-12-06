@@ -22,14 +22,11 @@ QUESTIONS = [
 
 
 def main():
-    # 1. Initialize the embedding model
     model = TextEmbedding(model_name="BAAI/bge-small-en-v1.5")
 
-    # 2. Load and embed policy sections once
     records = load_policy_sections("policies")
     enriched_records = embed_policy_sections(records, model)
 
-    # 3. Build the policy embedding matrix once
     policy_embeddings = np.stack([
         record["embedding"] for record in enriched_records
     ])
@@ -37,7 +34,6 @@ def main():
     print(f"Loaded {len(enriched_records)} policy sections.")
     print(f"Embedding matrix shape: {policy_embeddings.shape}")
 
-   # 4. Retrieve and combine results from multiple queries
     queries = [test["question"] for test in QUESTIONS]
 
     results = retrieve_multiple_queries(
@@ -47,14 +43,14 @@ def main():
         records=enriched_records,
         top_k_per_query=3,
     )
-    
+
     context = build_policy_context(results)
 
     print("\n" + "=" * 75)
     print("CONTEXT THAT WILL BE SENT TO THE LLM")
     print("=" * 75)
     print(context)
-    # 5. Display combined results
+
     print("\n" + "=" * 75)
     print("COMBINED RETRIEVAL RESULTS")
     print("=" * 75)
