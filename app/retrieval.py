@@ -7,11 +7,23 @@ def embed_policy_sections(
     model: TextEmbedding,
 ) -> list[dict[str, Any]]:
     """
-    Generate embeddings for each policy section record using `model.embed()`
-    and attach each embedding back to its record while retaining all metadata.
+    Generate embeddings for each policy section record using `model.passage_embed()`
+    over the document title, section title, and section content, and attach each
+    embedding back to its record while retaining all metadata.
     """
-    contents = [record["content"] for record in records]
-    embeddings = list(model.passage_embed(contents))
+    texts = [
+        "\n".join(
+            part
+            for part in (
+                record.get("doc_title", record["doc_id"]),
+                record.get("section_title", ""),
+                record["content"],
+            )
+            if part
+        )
+        for record in records
+    ]
+    embeddings = list(model.passage_embed(texts))
 
     enriched_records: list[dict[str, Any]] = []
     for record, embedding in zip(records, embeddings, strict=True):

@@ -56,7 +56,7 @@ def main():
             model=model,
             policy_embeddings=policy_embeddings,
             records=enriched_records,
-            top_k_per_query=5,
+            top_k_per_query=8,
         )
 
         # Generate answer

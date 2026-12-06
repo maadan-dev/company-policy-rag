@@ -6,10 +6,12 @@ from app.constants import REFUSAL_ANSWER
 
 def normalize_quote(text: str) -> str:
     """
-    Normalize Markdown emphasis and whitespace before comparison.
+    Normalize Markdown symbols (**, __, #, -) and whitespace before comparison,
+    matching the API contract quote verification rules.
     """
 
-    text = text.replace("**", "").replace("__", "")
+    for symbol in ("**", "__", "#", "-"):
+        text = text.replace(symbol, " ")
     return " ".join(text.split())
 
 

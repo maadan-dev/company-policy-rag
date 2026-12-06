@@ -1,6 +1,7 @@
 
 import csv
 import json
+import os
 import time
 
 from pathlib import Path
@@ -13,7 +14,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 QUESTION_FILE = PROJECT_ROOT / "test_questions.csv"
 OUTPUT_FILE = PROJECT_ROOT / "results.csv"
 
-API_URL = "http://127.0.0.1:8000/ask"
+PORT = os.getenv("PORT", "8000")
+API_URL = os.getenv("API_URL", f"http://127.0.0.1:{PORT}/ask")
 
 DELAY_SECONDS = 12
 
@@ -144,10 +146,15 @@ def main():
 
                 citations = response.get("citations", [])
 
-                citation_string = ";".join(
-                    f"{item['doc_id']}#{item['section']}"
-                    for item in citations
-                )
+                seen_refs: set[str] = set()
+                unique_refs: list[str] = []
+                for item in citations:
+                    ref = f"{item['doc_id']}#{item['section']}"
+                    if ref not in seen_refs:
+                        seen_refs.add(ref)
+                        unique_refs.append(ref)
+
+                citation_string = ";".join(unique_refs)
 
                 outcome, notes = evaluate_response(
                     index,
@@ -173,10 +180,19 @@ def main():
                         "and unused leave treatment."
                     )
 
+                answered_val = response.get("answered")
+                answered_str = (
+                    "true"
+                    if answered_val is True
+                    else "false"
+                    if answered_val is False
+                    else ""
+                )
+
                 row = {
                     "id": question_id,
                     "question": question,
-                    "answered": response.get("answered"),
+                    "answered": answered_str,
                     "answer": response.get("answer", ""),
                     "citations": citation_string,
                     "outcome": outcome,

@@ -1,5 +1,6 @@
 
 import json
+import os
 from typing import Any
 
 from groq import Groq
@@ -8,7 +9,7 @@ from app.constants import REFUSAL_ANSWER
 from app.validation import validate_citations
 
 
-MODEL_NAME = "openai/gpt-oss-120b"
+DEFAULT_MODEL_NAME = "openai/gpt-oss-120b"
 
 
 SYSTEM_PROMPT = """
@@ -167,9 +168,11 @@ def generate_policy_answer(
         }
 
     context = build_policy_context(sections)
+    model_name = os.getenv("GROQ_MODEL") or DEFAULT_MODEL_NAME
 
     completion = client.chat.completions.create(
-        model=MODEL_NAME,
+        model=model_name,
+        temperature=0,
         messages=[
             {
                 "role": "system",
@@ -200,6 +203,19 @@ def generate_policy_answer(
     if result["answered"] is False:
         result["answer"] = REFUSAL_ANSWER
         result["citations"] = []
+    else:
+        seen: set[tuple[str, str, str]] = set()
+        unique_citations = []
+        for citation in result.get("citations", []):
+            key = (
+                citation["doc_id"],
+                citation["section"],
+                citation["quote"],
+            )
+            if key not in seen:
+                seen.add(key)
+                unique_citations.append(citation)
+        result["citations"] = unique_citations
 
     validate_citations(result, sections)
 
@@ -217,9 +233,15 @@ def build_policy_context(
     context_parts = []
 
     for index, section in enumerate(sections, start=1):
+        title_line = (
+            f"Document title: {section['doc_title']}\n"
+            if section.get("doc_title")
+            else ""
+        )
         context_parts.append(
             f"[SOURCE {index}]\n"
             f"Document ID: {section['doc_id']}\n"
+            f"{title_line}"
             f"Section: {section['section']}\n"
             f"Section title: {section['section_title']}\n"
             f"Policy content:\n{section['content']}"

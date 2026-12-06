@@ -5,10 +5,14 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import numpy as np
+import uvicorn
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from groq import Groq
 from fastembed import TextEmbedding
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.ingestion import load_policy_sections
 from app.retrieval import (
@@ -50,7 +54,7 @@ async def lifespan(app: FastAPI):
         for record in enriched_records
     ])
 
-    client = Groq(api_key=api_key)
+    client = Groq(api_key=api_key, timeout=50.0)
 
     # Store reusable resources on the application
     app.state.embedding_model = model
@@ -76,6 +80,49 @@ app = FastAPI(
 )
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    request: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
+    errors = exc.errors()
+    if errors:
+        first = errors[0]
+        field = ".".join(str(part) for part in first.get("loc", [])[1:])
+        msg = first.get("msg", "Invalid request.")
+        message = f"{field}: {msg}" if field else msg
+    else:
+        message = "Invalid request payload."
+
+    return JSONResponse(
+        status_code=422,
+        content={"error": message},
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(
+    request: Request,
+    exc: StarletteHTTPException,
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": str(exc.detail)},
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(
+    request: Request,
+    exc: Exception,
+) -> JSONResponse:
+    logger.exception("Unhandled server error.")
+    return JSONResponse(
+        status_code=500,
+        content={"error": "An error occurred while processing your request."},
+    )
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -98,7 +145,7 @@ def ask(payload: AskRequest, request: Request):
             model=request.app.state.embedding_model,
             policy_embeddings=request.app.state.policy_embeddings,
             records=request.app.state.policy_records,
-            top_k_per_query=5,
+            top_k_per_query=8,
         )
 
         # Generate a grounded answer
@@ -119,3 +166,10 @@ def ask(payload: AskRequest, request: Request):
             status_code=500,
             detail="An error occurred while processing your question.",
         ) from exc
+
+
+if __name__ == "__main__":
+    load_dotenv(PROJECT_ROOT / ".env")
+    host = os.getenv("HOST", "0.0.0.0")
+    port = int(os.getenv("PORT", "8000"))
+    uvicorn.run("app.main:app", host=host, port=port)
